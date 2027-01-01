@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>별 쌓는 밤</title>
+<meta name="description" content="스테이지마다 다른 블록 더미를 부수는 블록 퍼즐 게임">
+<meta name="claude:search" content="별 쌓는 밤, 블록 퍼즐, 스테이지 모드, 무한 모드">
+<meta name="theme-color" content="#0b0a1e">
+<style>
+:root{--ink:#f4f1ff;--soft:#b9b3dc;--go:#ffd84d;--drop:#ff5b6e;--turn:#4de3ff;--panel:#1b1840}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#0b0a1e;color:var(--ink);font:16px/1.5 "Pretendard","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2{font-family:"Black Han Sans","Malgun Gothic",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--turn);outline-offset:3px}
+[hidden]{display:none!important}
+#tools{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:8px;z-index:2}
+#tools button{padding:0 14px;border-radius:12px;background:#1b1840d9;font-weight:600;font-size:16px}
+/* 터치 버튼: 왼손은 이동, 오른손은 회전과 떨구기 */
+#pad{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));height:var(--ph,90px);padding:0 8px;display:none;grid-template-columns:1fr 1fr 1.15fr 1.35fr;gap:8px;z-index:2}
+#pad button{border-radius:18px;background:#1b1840e6;border:2px solid #ffffff24;font-weight:700;font-size:18px;line-height:1.2;padding:0;touch-action:none}
+#pad .l,#pad .r{font-size:30px}
+#pad button small{display:block;font-size:14px;font-weight:600;opacity:.8}
+#pad button.on{filter:brightness(1.5)}
+#pad .turn{border-color:var(--turn);color:var(--turn);font-size:22px}
+#pad .drop{background:var(--drop);border-color:#ffc2c9;color:#2a0510;font-size:20px}
+/* 보관과 내리기는 판 오른쪽 세로줄에 둔다. 자리는 View.resize가 정한다 */
+#pad .hold,#pad .soft{position:fixed;left:var(--sx);width:var(--sw)}
+#pad .hold{top:var(--hy);height:var(--hh);background:transparent;padding-top:6px;display:flex;justify-content:center;align-items:flex-start;font-size:17px}
+#pad .soft{top:var(--dy);height:var(--dh);font-size:18px}
+@media(hover:none),(pointer:coarse){body.play #pad{display:grid}}
+.screen{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:safe center;overflow:auto;padding:64px 16px 60px;background:#0b0a1ecc;touch-action:pan-y;z-index:1}
+.box{width:min(720px,100%);text-align:center}
+.box h1{font-size:clamp(52px,12vw,104px)}
+.box h2{font-size:clamp(34px,8vw,56px)}
+.box p{margin:8px 0 18px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.go{padding:12px 28px;border-radius:14px;background:var(--go);color:#241a00;font-weight:700;font-size:18px}
+.go:hover{background:#ffe98f}
+.alt{padding:12px 20px;border-radius:14px;background:#ffffff1f;font-weight:600}
+.alt:disabled{opacity:.35;cursor:default}
+.alt:hover{background:#ffffff33}
+#modes{margin-bottom:16px}#modes button{flex:1;padding:10px 14px;border-radius:14px;background:#ffffff14;border:2px solid transparent;font-weight:700;font-size:18px;line-height:1.3}#modes small{display:block;font-size:15px;font-weight:400;color:var(--soft)}#modes [aria-pressed=true]{border-color:var(--go);background:#ffd84d24}
+#stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+#stages button{display:grid;gap:2px;justify-items:start;text-align:left;padding:10px 12px;border-radius:14px;background:var(--c);color:#0b0a1e;font-weight:700;line-height:1.25}
+#stages button small{font-weight:600;font-size:14px}
+#stages button:disabled{background:#ffffff14;color:#ffffff80;cursor:default}
+#stages i{font-style:normal;letter-spacing:2px;font-size:14px}
+@media(max-width:620px){#stages{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#stages button{padding:8px 10px;font-size:14px}}
+#entry{width:min(340px,100%);margin:0 auto 14px}
+#entry label{display:block;margin-bottom:6px;color:var(--go);font-weight:700}
+#entry div{display:flex;gap:8px}
+#nick{flex:1;min-width:0;padding:8px 14px;border:2px solid var(--go);border-radius:14px;background:#0b0a1e;color:var(--ink);font-family:inherit;font-size:22px;font-weight:700;text-align:center;user-select:text;-webkit-user-select:text}
+#top3 h3{margin:20px 0 8px;font-size:18px}
+.ranks small{margin-left:6px;font-size:14px;opacity:.8}
+.ranks{list-style:none;margin:0 auto 18px;padding:0;width:min(340px,100%);font-variant-numeric:tabular-nums}
+.ranks li{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;padding:5px 14px;border-radius:12px;text-align:left}
+.ranks li:first-child{background:var(--go);color:#241a00;font-size:20px;font-weight:700}
+.ranks .me:not(:first-child){box-shadow:inset 0 0 0 2px var(--turn)}
+#foot{position:fixed;left:0;right:0;bottom:max(5px,env(safe-area-inset-bottom));padding:0 8px;text-align:center;font-size:13px;line-height:1.4;color:var(--soft);opacity:.7;pointer-events:none;z-index:2}
+#foot .tc{display:none}
+@media(hover:none),(pointer:coarse){#foot .pc{display:none}#foot .tc{display:inline}}
+@media(orientation:landscape) and (max-height:500px){.screen{bottom:44px;padding:20px 16px}}
+body.play:not(.wide) #tune,body.play:not(.wide) #mute{display:none}
+body.wide #pad{top:auto;height:200px;grid-template-columns:88px 88px 1fr 136px;grid-template-rows:1fr 1.4fr;pointer-events:none}
+body.wide #pad button{pointer-events:auto}
+body.wide #pad .hold,body.wide #pad .soft{position:static;width:auto;height:auto;display:block;padding:0;background:#1b1840e6}
+body.wide #pad .hold{grid-area:1/1}body.wide #pad .soft{grid-area:1/2}body.wide #pad .l{grid-area:2/1}body.wide #pad .r{grid-area:2/2}body.wide #pad .turn{grid-area:1/4}body.wide #pad .drop{grid-area:2/4}
+@media(hover:none),(pointer:coarse){body.play #foot{display:none}}
+@media(max-width:620px){.box p{font-size:18px}#stages button{font-size:16px}#modes button{font-size:20px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="별 쌓는 밤 게임 화면"></canvas>
+<div id="tools"><button id="tune" aria-label="다음 음악">음악</button><button id="mute">소리 끄기</button><button id="pause" hidden>멈춤</button></div>
+<div id="pad">
+  <button class="l" data-k="left">◀<small>왼쪽</small></button><button class="r" data-k="right">▶<small>오른쪽</small></button><button class="turn" data-k="cw">회전<small>돌리기</small></button>
+  <button class="soft" data-k="soft">내리기<small>꾹 누르기</small></button><button class="hold" data-k="hold">보관</button><button class="drop" data-k="hard">떨구기<small>한 번에 바닥</small></button>
+</div>
+<section id="menu" class="screen"><div class="box"><h1>별 쌓는 밤</h1><p>가로줄을 꽉 채워 지우세요. 스테이지마다 쌓인 모양과 목표가 다릅니다.</p><div id="modes" class="row" role="group" aria-label="모드"><button id="mStage">스테이지 모드<small>쌓인 블록을 부수며 끝없이 도전</small></button><button id="mFree">무한 모드<small>빈 판에서 끝까지 쭉</small></button></div>
+  <div id="stageBox"><div id="stages"></div><div class="row"><button class="alt" id="prev">이전</button><button class="go" id="cont"></button><button class="alt" id="more">다음</button></div></div>
+  <div id="freeBox" hidden><p>쌓인 블록도 목표도 없습니다. 10줄마다 빨라지고, 점수는 순위표에 남습니다.</p><div class="row"><button class="go" id="endless">시작하기</button></div></div>
+  <div id="top3"><h3>순위표</h3><ol id="mranks" class="ranks"></ol></div></div></section>
+<section id="paused" class="screen" hidden><div class="box"><h2>잠시 멈춤</h2><p id="pInfo"></p><div class="row"><button class="go" id="resume">계속하기</button><button class="alt" data-act="retry">처음부터</button><button class="alt" data-act="menu">스테이지 고르기</button></div></div></section>
+<section id="over" class="screen" hidden><div class="box"><h2 id="oTitle"></h2><p id="oNote"></p>
+  <form id="entry" hidden><label for="nick">이름을 남기세요</label><div><input id="nick" maxlength="6" placeholder="LDH" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="go">등록</button></div></form><ol id="ranks" class="ranks"></ol>
+  <div class="row"><button class="go" id="next"></button><button class="alt" id="again" data-act="retry">다시 하기</button><button class="alt" data-act="menu">스테이지 고르기</button></div></div></section>
+<footer id="foot"><div><span class="pc">이동 ← →&ensp; 회전 ↑&ensp; 조금씩 내리기 ↓&ensp; 바로 떨구기 스페이스&ensp; 보관 C&ensp; 멈춤 P&ensp; 음악 N&ensp; 소리 M</span><span class="tc">판을 좌우로 끌면 이동, 톡 치면 회전</span></div><div id="credit">개발자 LDH&ensp; 버그 및 기타 문의 dleogud3@gmail.com</div></footer>
+
+<script type="module">
+/* ============================================================ 1. CONFIG: 숫자와 스테이지는 여기서 바꾼다 */
+const TAU = Math.PI * 2, COLS = 10, ROWS = 24, HIDE = 4;               // 위쪽 4줄은 보이지 않는 여유 공간
+const LOCK = .5, LOCK_MOVES = 15, DAS = .16, ARR = .035, SOFT = .035;
+const COLORS = ['', '#35d6ff', '#ffd23f', '#b86bff', '#4be37a', '#ff5470', '#4f7dff', '#ff9a3d', '#7d7aa8', '#ffe27a'];   // 1~7 블록, 8 돌, 9 별돌
+const SHAPES = [null, ['....', 'xxxx', '....', '....'], ['xx', 'xx'], ['.x.', 'xxx', '...'], ['.xx', 'xx.', '...'], ['xx.', '.xx', '...'], ['x..', 'xxx', '...'], ['..x', 'xxx', '...']];
+/* 스테이지: rows는 아래에 쌓여 있는 모양(x 돌, * 별돌), goal은 lines(줄) 또는 stars(별돌 모두 지우기), rise는 바닥이 올라오는 간격(초) */
+const STAGES = [
+  { name: '첫 별', goal: 'lines', n: 10, drop: .8, par: 30, song: 0, sky: ['#1a1a52', '#3b1f6b', '#ff5fa2'], rows: [] },
+  { name: '돌밭', goal: 'stars', drop: .75, par: 24, song: 1, sky: ['#0d2b45', '#1f5f74', '#5df2c8'], rows: ['xx*..xxxxx', 'xxxxxx..*x', '*xxx..xxxx', 'xxxxx*x..x'] },
+  { name: '쌍둥이 탑', goal: 'stars', drop: .7, par: 36, song: 2, sky: ['#2a1230', '#70284f', '#ffb347'], rows: ['*xx.xx.xx*', 'xxx....xxx', 'xxxx.xxxxx', '*xx....xx*', 'xxx....xxx', 'xxxxxx.xxx', '*xx....xx*', 'xxx....xxx'] },
+  { name: '깊은 우물', goal: 'stars', drop: .65, par: 34, song: 3, sky: ['#071b3a', '#0f4c81', '#4de3ff'], rows: ['xxxxxxx*x.', 'xxxxxxxxx.', 'xx*xxxxxx.', 'xxxxxxxxx.', '.xxxx*xxxx', '.xxxxxxxxx', '.xxxxxxx*x', '.xxxxxxxxx'] },
+  { name: '계단', goal: 'stars', drop: .6, par: 40, song: 4, sky: ['#1d1038', '#4b2a8c', '#9dff8a'], rows: ['*xxxxxxxx.', 'x*xxxxxx.x', 'xx*xxxx.xx', 'xxx*xx.xxx', 'xxxx*.xxxx', 'xxxx.*xxxx', 'xxx.xx*xxx'] },
+  { name: '밀려오는 땅', goal: 'lines', n: 14, drop: .6, par: 44, rise: 13, song: 0, sky: ['#2b0f1c', '#7a1f3d', '#ff8f6b'], rows: ['xxxx..xxxx', 'xxxx..xxxx'] },
+  { name: '하트', goal: 'stars', drop: .55, par: 42, song: 1, sky: ['#320b2c', '#8e1f5c', '#ff7ac2'], rows: ['xxxx..xxxx', 'xxx.**.xxx', 'xx.*xx*.xx', 'x.*xxxx*.x', 'x.*xxxx*.x', 'x..**.**.x'].map((r, i) => i === 5 ? 'x..*..*..x' : r) },
+  { name: '피라미드', goal: 'stars', drop: .5, par: 44, song: 2, sky: ['#33200a', '#8a5a1c', '#ffe27a'], rows: ['xxxx*xxxx.', '.xxxxxxxx*', 'xxx*xxxx..', '..xxxxxxx.', '.xxx**xxx.', '..xxxxxx..', '...x**x...', '....xx....'] },
+  { name: '톱니바퀴', goal: 'stars', drop: .45, par: 46, song: 3, sky: ['#0c2622', '#1f6b57', '#b6ff5d'], rows: ['xx..xx*xxx', 'xxx*xx..xx', 'xx..xxxx*x', '*xxxxx..xx', 'xx..x*xxxx', 'xxxx*x..xx', 'xx..xxxxx*', 'x*xxxx..xx'] },
+  { name: '별자리', goal: 'stars', drop: .4, par: 44, song: 4, sky: ['#0a0f3d', '#273bb0', '#ffffff'], rows: ['*xx..xxxx*', 'xxxx..x*xx', 'x*xxx..xxx', 'xxxxxx..*x', 'xxx*xx..xx', '*xxxx..xxx'] },
+  { name: '차오르는 밤', goal: 'lines', n: 20, drop: .38, par: 60, rise: 10, song: 2, sky: ['#14051f', '#4d1466', '#ff4d8d'], rows: ['xxx..xxxxx', 'xxx..xxxxx', 'xxxxxx..xx'] },
+  { name: '블랙홀', goal: 'stars', drop: .32, par: 70, rise: 16, song: 4, sky: ['#05040d', '#2a1059', '#ff9a3d'], rows: ['*xxx.xxxx*', 'xxxx..xxxx', 'xxxxx.xxxx', 'xx*x..x*xx', 'xxx.xxxxxx', '*xxx..xxx*', 'xxxxxx.xxx', 'xxx....xxx', 'xx*....*xx'] },
+];
+/* 13번째부터는 번호로 만든다. 같은 번호는 언제나 같은 모양이고, 뒤로 갈수록 높고 빨라진다 */
+const made = {};
+function stageAt(i) {
+  if (i < STAGES.length) return STAGES[i]; if (made[i]) return made[i];
+  let q = (i + 1) * 2654435761 >>> 0; const rnd = n => { q ^= q << 13; q >>>= 0; q ^= q >>> 17; q ^= q << 5; q >>>= 0; return q % n; };
+  const hard = Math.min(1, (i - 12) / 48), lines = i % 5 === 1, rise = i % 3 === 2 ? Math.round(18 - 6 * hard) : 0, h = lines ? 3 : 5 + rnd(3) + Math.round(hard * 3), kind = rnd(4), rows = []; let g = rnd(8);
+  for (let y = 0; y < h; y++) {
+    if (kind === 0) g = clamp(g + rnd(3) - 1, 0, 8); else if (kind === 1) { if (y % 2 === 0) g = (g + 2 + rnd(6)) % 9; } else if (kind === 2) g = Math.abs(y % 8 - 4) + 2;
+    const wide = y && !rnd(3) ? 1 : 0, plug = rnd(8) + 1, row = Array.from({ length: 10 }, (_, x) => (kind === 3 && y % 3 ? Math.min(x, 9 - x) >= 4 - (y >> 2) : kind === 3 ? x === plug : x === g || x === g + wide) ? '.' : 'x'); rows.push(row);
+  }
+  if (!lines) for (let k = 0, want = 3 + Math.round(hard * 4) + rnd(2); k < want; k++) { const row = rows[k * 2 % h], x = [...row.keys()].filter(a => row[a] === 'x'); if (x.length) row[x[rnd(x.length)]] = '*'; }
+  const hue = (i * 47) % 360, A = ['푸른', '붉은', '고요한', '떨리는', '숨은', '얼어붙은', '뜨거운', '기울어진', '먼', '거꾸로 선', '빛나는'], B = ['성운', '혜성', '협곡', '고리', '탑', '바다', '위성', '폭풍', '사막', '항구', '동굴', '궤도', '정원'];
+  const hex = (l, d) => '#' + [0, 8, 4].map(n => { const k = (n + (hue + d) / 30) % 12, a = .65 * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join('');
+  const empty = rows.flat().filter(v => v === '.').length, n = lines ? 15 + Math.round(hard * 15) : 0;
+  return made[i] = { name: `${A[i % A.length]} ${B[i % B.length]}`, goal: lines ? 'lines' : 'stars', n, drop: .5 - .3 * hard, rise, song: i % SONGS.length, sky: [hex(.14, 0), hex(.32, 25), hex(.72, 150)], par: lines ? Math.round(n * 2.9) : Math.round(empty / 4 + h * 4 + 4 + (rise ? 8 : 0)), rows: rows.map(a => a.join('')) };
+}
+const ENDLESS = { name: '무한 모드', goal: 'endless', drop: .8, par: 0, song: 0, sky: ['#101038', '#3a2378', '#4de3ff'], rows: [] };
+/* 직접 만든 곡 5개. 둥근 건반, 부드러운 화음, 깊은 저음으로 만든다. 높고 날카로운 전자음은 쓰지 않는다.
+   lead는 8분음표 8칸씩 네 마디(숫자는 으뜸음에서 반음 수, '.'은 쉼), stab은 화음을 치는 16분음표 자리 */
+const L = s => s.trim().split(/\s+/).map(x => x === '.' ? null : +x);
+const SONGS = [
+  { name: '밤 드라이브', bpm: 122, root: 45, chords: [[0, 3, 7, 10], [-4, 0, 3, 7], [3, 7, 10, 14], [-2, 2, 5, 9]], stab: [0, 3, 6, 10, 13], bass: [2, 6, 10, 14], lead: L('. . 7 . 10 . 7 . . . 3 . 7 . . . . . 10 . 14 . 10 . . . 9 . 5 . . .') },
+  { name: '도시 불빛', bpm: 124, root: 41, chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [-5, -1, 2, 7], [-7, -3, 0, 4]], stab: [0, 6, 12], bass: [0, 3, 6, 10, 14], lead: L('11 . . 7 . . 4 . 7 . . . . . . . 7 . . 2 . . -1 . 4 . . . . . 2 .') },
+  { name: '깊은 바다', bpm: 118, root: 43, chords: [[0, 3, 7, 14], [0, 3, 7, 10], [-4, 0, 3, 10], [-4, 0, 3, 7]], stab: [3, 6, 11, 14], bass: [0, 7, 10], lead: L('. 7 . . 14 . . . . 10 . . 7 . . . . 7 . . 10 . . . . 3 . . . . . .') },
+  { name: '주말 파티', bpm: 126, root: 40, chords: [[0, 3, 7, 10], [5, 8, 12, 15], [-4, 0, 3, 7], [-2, 2, 5, 10]], stab: [0, 3, 6, 8, 11, 14], bass: [2, 3, 6, 10, 11, 14], lead: L('12 . 10 . 7 . . . 8 . . . 12 . . . 7 . . . 3 . 7 . 5 . . . 2 . . .') },
+  { name: '새벽 하늘', bpm: 128, root: 44, chords: [[-4, 0, 3, 7], [-2, 2, 5, 9], [0, 3, 7, 10], [0, 3, 7, 14]], stab: [0, 8], bass: [0, 2, 4, 6, 8, 10, 12, 14], lead: L('7 . . . 3 . 7 . 9 . . . 5 . . . 10 . . . 7 . . . 14 . 10 . 7 . . .') },
+];
+
+/* ============================================================ 2. STATE */
+const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), fmt = n => Math.round(n).toLocaleString('ko-KR');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('starstack.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('starstack.' + k, JSON.stringify(v)); } catch { /* 저장소가 막혀도 게임은 계속 */ } },
+};
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+let medals = obj(Store.get('medals', {})), S = { mode: 'menu', stage: 0, grid: [], t: 0 };
+const load = l => Array.isArray(l) ? l.filter(q => q && typeof q.n === 'string' && Number.isFinite(q.s)).slice(0, 10) : [];
+/* 모드마다 순위표가 따로 있다. 스테이지 모드는 이어서 깬 스테이지의 점수를 합친다 */
+const ranks = load(Store.get('ranks', [])), sranks = load(Store.get('sranks', [])); let run = { base: 0, q: null };
+const saveRanks = () => { for (const [k, l] of [['ranks', ranks], ['sranks', sranks]]) { l.sort((a, b) => b.s - a.s); l.length = Math.min(10, l.length); Store.set(k, l); } };
+const conf = () => S.stage < 0 ? ENDLESS : stageAt(S.stage);
+const FX = { parts: [], texts: [], rings: [], trails: [], clear: null, fall: [], shake: 0, bump: 0, flash: 0,
+  reset() { Object.assign(this, { parts: [], texts: [], rings: [], trails: [], clear: null, fall: [], shake: 0, bump: 0, flash: 0 }); } };
+const newState = stage => ({ mode: 'play', stage, t: 0, grid: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), bag: [], next: [], cur: null, hold: 0, held: false, score: 0, lines: 0, level: 1, combo: -1, b2b: false, pieces: 0, riseT: 0, drop: 0, lock: 0, moves: 0, spin: false });
+
+/* ============================================================ 3. RULES: 블록 규칙 */
+const MATS = SHAPES.map(s => { if (!s) return null; const out = [s.map(r => [...r].map(c => +(c === 'x')))]; for (let i = 1; i < 4; i++) { const m = out[i - 1], n = m.length; out.push(m.map((r, y) => r.map((_, x) => m[n - 1 - x][y]))); } return out; });
+/* 표준 회전 규칙(SRS)의 벽차기. y는 위쪽이 + */
+const K1 = [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], K2 = [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]], K3 = [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], K4 = [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]];
+const KICK = { '01': K1, '10': K2, '12': K2, '21': K1, '23': K3, '32': K4, '30': K4, '03': K3 };
+const I1 = [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]], I2 = [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], I3 = [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]], I4 = [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]];
+const KICKI = { '01': I1, '32': I1, '10': I2, '23': I2, '12': I3, '03': I3, '21': I4, '30': I4 };
+const G = {
+  cells(p, x = p.x, y = p.y, r = p.r) { const out = []; MATS[p.k][r].forEach((row, j) => row.forEach((v, i) => v && out.push([x + i, y + j]))); return out; },
+  free(p, x, y, r = p.r) { return this.cells(p, x, y, r).every(([a, b]) => a >= 0 && a < COLS && b < ROWS && (b < 0 || !S.grid[b][a])); },
+  start(stage) {
+    S = newState(stage); FX.reset(); const c = conf(); c.rows.forEach((r, i) => { S.grid[ROWS - 1 - i] = [...r].map(q => q === 'x' ? 8 : q === '*' ? 9 : 0); });
+    S.stars = this.stars(); S.total = S.stars; S.riseT = c.rise || 0; this.fill(); this.spawn(); Sound.song = c.song; UI.show();
+    FX.texts.push({ s: c.name, l: 1.8, L: 1.8, size: 1.9, y: .32, c: '#fff' }, { s: UI.goal(), l: 2.2, L: 2.2, size: .95, y: .42, c: c.sky[2] });
+  },
+  stars() { return S.grid.flat().filter(v => v === 9).length; },
+  fill() { while (S.next.length < 6) { if (!S.bag.length) { S.bag = [1, 2, 3, 4, 5, 6, 7]; for (let i = 6; i; i--) { const j = Math.random() * (i + 1) | 0; [S.bag[i], S.bag[j]] = [S.bag[j], S.bag[i]]; } } S.next.push(S.bag.pop()); } },
+  spawn(k) {
+    if (!k) { k = S.next.shift(); this.fill(); }
+    const n = MATS[k][0].length; S.cur = { k, r: 0, x: Math.floor((COLS - n) / 2), y: HIDE - (k === 1), vx: 0, vy: 0 }; while (S.cur.y > HIDE - 2 && !this.free(S.cur, S.cur.x, S.cur.y)) S.cur.y--; S.cur.vx = S.cur.x; S.cur.vy = S.cur.y; S.drop = S.lock = S.moves = 0; S.spin = false;
+    if (!this.free(S.cur, S.cur.x, S.cur.y)) this.end(false);
+  },
+  move(d) { const p = S.cur; if (!this.active() || !this.free(p, p.x + d, p.y)) return false; p.x += d; this.touched(); Sound.play('move'); return true; },
+  turn(d) {
+    const p = S.cur; if (!this.active() || p.k === 2) return; const r = (p.r + d + 4) % 4;
+    for (const [i, [kx, ky]] of (p.k === 1 ? KICKI : KICK)[`${p.r}${r}`].entries()) if (this.free(p, p.x + kx, p.y - ky, r)) { p.x += kx; p.y -= ky; p.r = r; this.touched(); S.spin = p.k === 3 ? (i === 4 ? 2 : 1) : false; Sound.play('turn'); return; }
+  },
+  touched() { S.spin = false; if (S.moves < LOCK_MOVES) { S.moves++; S.lock = 0; } },
+  active() { return S.mode === 'play' && S.cur && !FX.clear; },
+  floor(p = S.cur) { let y = p.y; while (this.free(p, p.x, y + 1)) y++; return y; },
+  hard() {
+    if (!this.active() || S.pieces && S.t - S.lastLock < .09) return; const p = S.cur, y = this.floor(), d = y - p.y; if (d) S.spin = false;
+    const top = {}; for (const [a, b] of this.cells(p)) top[a] = Math.min(top[a] ?? 99, b); for (const a in top) FX.trails.push({ x: +a, y0: top[a], y1: top[a] + d, l: .28, c: COLORS[p.k] });
+    S.score += d * 2; p.y = p.vy = y; FX.bump = calm ? 0 : .34; Sound.play('hard'); for (const [a, b] of this.cells(p)) burst(a + .5, b + 1, COLORS[p.k], 3, 4); this.put();
+  },
+  hold() { if (!this.active() || S.held) return; const k = S.cur.k, h = S.hold; S.hold = k; this.spawn(h || undefined); S.held = true; Sound.play('hold'); },
+  put() {
+    const p = S.cur; let tspin = 0;
+    if (p.k === 3 && S.spin) { const c = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([a, b]) => { const x = p.x + a, y = p.y + b; return x < 0 || x >= COLS || y >= ROWS || y >= 0 && !!S.grid[y][x]; }); if (c.filter(Boolean).length >= 3) tspin = c[p.r] && c[(p.r + 1) % 4] || S.spin === 2 ? 2 : 1; }
+    const cs = this.cells(p); for (const [x, y] of cs) if (y >= 0) S.grid[y][x] = p.k;
+    FX.glow = { cs, l: .22 }; S.pieces++; S.lastLock = S.t; S.held = false; S.cur = null; Sound.play('lock');
+    const full = S.grid.map((r, y) => r.every(Boolean) ? y : -1).filter(y => y >= 0); this.points(full.length, tspin);
+    if (full.length) { FX.clear = { rows: full, l: .36, L: .36, n: full.length }; Sound.play(full.length === 4 || tspin ? 'big' : 'line', full.length + Math.max(0, S.combo)); } else if (cs.every(([, y]) => y < HIDE)) this.end(false); else this.after();
+  },
+  points(n, t) {
+    const hard = n === 4 || t && n, lv = S.stage < 0 ? S.level : 1 + (S.stage >> 1); let base = t === 2 ? [400, 800, 1200, 1600][n] : t ? [100, 200, 400, 400][n] : [0, 100, 300, 500, 800][n];
+    if (n) { S.combo++; if (hard && S.b2b) base *= 1.5; } else S.combo = -1;
+    const name = t ? ['티스핀', '티스핀 한 줄', '티스핀 두 줄', '티스핀 세 줄'][n] : ['', '', '두 줄', '세 줄', '네 줄!'][n];
+    if (name) say((hard && S.b2b ? '연속 ' : '') + name, hard ? 1.7 : 1.2, hard ? '#ffd84d' : '#fff');
+    if (n) S.b2b = !!hard; if (S.combo > 0) { base += 50 * S.combo; say(`${S.combo + 1}콤보`, 1, '#4de3ff', .54); } S.score += base * lv;
+  },
+  collapse() {
+    const { rows } = FX.clear; FX.clear = null; const below = y => rows.filter(r => r > y).length;
+    const fall = Array(ROWS).fill(0); for (let y = 0; y < ROWS; y++) if (!rows.includes(y)) fall[y + below(y)] = below(y);
+    S.grid = [...rows.map(() => Array(COLS).fill(0)), ...S.grid.filter((_, y) => !rows.includes(y))]; FX.fall = fall; S.lines += rows.length; S.stars = this.stars();
+    if (S.grid.every(r => r.every(v => !v))) { S.score += 3000; say('완전 비우기!', 2, '#ffe27a', .3); FX.flash = .7; }
+    const lv = 1 + Math.floor(S.lines / 10); if (S.stage < 0 && lv > S.level) { S.level = lv; say(`레벨 ${lv}`, 1.6, '#9dff8a', .28); Sound.play('level'); if (lv % 3 === 1) Sound.tune(1); }
+    this.after();
+  },
+  after() { const c = conf(); if (c.goal === 'lines' && S.lines >= c.n || c.goal === 'stars' && !S.stars) this.end(true); else this.spawn(); },
+  rise() {
+    const gap = Math.random() * (COLS - 1) | 0; if (S.grid[0].some(Boolean)) return this.end(false);
+    S.grid.shift(); S.grid.push(Array.from({ length: COLS }, (_, x) => x === gap || x === gap + 1 ? 0 : 8)); FX.fall = Array(ROWS).fill(-1); FX.shake = calm ? 0 : 5; Sound.play('rise');
+    if (S.cur && !this.free(S.cur, S.cur.x, S.cur.y)) { S.cur.y--; if (!this.free(S.cur, S.cur.x, S.cur.y)) this.end(false); }
+  },
+  speed() { return S.stage < 0 ? Math.max(.02, (.8 - (Math.min(S.level, 18) - 1) * .007) ** (Math.min(S.level, 18) - 1)) : conf().drop; },
+  step(dt) {
+    if (S.mode !== 'play') return; S.t += dt;
+    if (FX.clear) { if ((FX.clear.l -= dt) <= 0) this.collapse(); return; }
+    const c = conf(); if (c.rise && (S.riseT -= dt) <= 0) { S.riseT = c.rise; this.rise(); } if (S.mode !== 'play' || !S.cur) return;
+    Input.step(dt); if (!S.cur || FX.clear) return; const p = S.cur;
+    if (this.free(p, p.x, p.y + 1)) {
+      S.drop += dt; const sp = Input.soft ? Math.min(SOFT, this.speed()) : this.speed(); while (S.drop >= sp && this.free(p, p.x, p.y + 1)) { S.drop -= sp; p.y++; S.lock = 0; S.spin = false; if (Input.soft) S.score++; }
+    } else { S.drop = 0; if ((S.lock += dt) >= LOCK) this.put(); }
+  },
+  end(win) {
+    if (S.mode !== 'play') return; S.mode = 'over'; Input.clear(); Sound.play(win ? 'win' : 'lose'); let stars = 0;
+    if (win) { stars = S.pieces <= conf().par ? 3 : S.pieces <= conf().par * 1.5 ? 2 : 1; if (stars > (medals[S.stage] || 0)) { medals[S.stage] = stars; Store.set('medals', medals); } FX.flash = .8; }
+    S.grid.forEach((r, y) => r.forEach((v, x) => { if (v && y >= HIDE) { burst(x + .5, y + .5, COLORS[v], win ? 3 : 1, win ? 9 : 4); if (win) S.grid[y][x] = 0; } })); UI.over(win, stars);
+  },
+};
+function burst(x, y, c, n, v) { for (let i = 0; i < n && FX.parts.length < 700; i++) { const a = rand(0, TAU), q = rand(.3, 1) * v, l = rand(.4, 1); FX.parts.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - v * .4, l, L: l, s: rand(.1, .3), r: rand(0, 6), c }); } }
+function say(s, size, c, y = .44) { FX.texts.push({ s, size, c, y, l: 1.1, L: 1.1 }); }
+
+/* ============================================================ 4. SOUND: 곡 재생기와 효과음 */
+const Sound = {
+  ctx: null, muted: Store.get('muted', false), song: 0, i: 0, next: 0,
+  unlock() {
+    if (!this.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C(); this.build(c); setInterval(() => this.run(), 50);
+    }
+    this.ctx.resume?.().catch(() => {});
+  },
+  build(c) {
+    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : .55; this.master.connect(c.createDynamicsCompressor()).connect(c.destination);
+    this.music = c.createGain(); this.music.gain.value = .85; this.pump = c.createGain(); this.pump.connect(this.music).connect(this.master); this.drums = c.createGain(); this.drums.connect(this.music);
+    /* 넓은 공간 울림 */
+    const rv = c.createConvolver(), ir = c.createBuffer(2, c.sampleRate * 1.8 | 0, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); let z = 0; for (let i = 0; i < q.length; i++) { z += (Math.random() * 2 - 1 - z) * .35; q[i] = z * (1 - i / q.length) ** 3; } } rv.buffer = ir; this.room = c.createGain(); this.room.gain.value = .5; this.room.connect(rv).connect(this.pump);
+    const d = c.createDelay(1); d.delayTime.value = .36; const f = c.createGain(); f.gain.value = .3; d.connect(f).connect(d); this.echo = c.createGain(); this.echo.gain.value = .35; this.echo.connect(d); d.connect(this.pump);
+    const b = this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate), q = b.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1;
+  },
+  mute() { this.muted = !this.muted; Store.set('muted', this.muted); if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : .55, this.ctx.currentTime, .02); },
+  tune(d) { this.song = (this.song + d + SONGS.length) % SONGS.length; this.i = 0; say(`♪ ${SONGS[this.song].name}`, .9, '#fff', .2); },
+  osc(f, f2, len, type, vol, t, out, cut = 0, send = false) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2 !== f) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + len); let n = o;
+    if (cut) { const q = c.createBiquadFilter(); q.type = 'lowpass'; q.Q.value = 3; q.frequency.setValueAtTime(cut, t); q.frequency.exponentialRampToValueAtTime(cut * .3, t + len); o.connect(q); n = q; }
+    n.connect(g).connect(out); if (send) { g.connect(this.echo); g.connect(this.room); } o.start(t); o.stop(t + len + .02);
+  },
+  hiss(len, f, vol, t, out, type = 'highpass') { const c = this.ctx, s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; q.type = type; q.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(q).connect(g).connect(out); s.start(t, rand(0, .5)); s.stop(t + len); },
+  run() {
+    if (!this.ctx || this.muted || !['play', 'menu', 'over'].includes(S.mode) || document.hidden) { this.next = 0; return; } const now = this.ctx.currentTime; if (this.next < now) this.next = now + .05;
+    while (this.next < now + .16) { const high = S.mode === 'play' && S.grid.findIndex(r => r.some(Boolean)), hot = high !== false && high >= 0 && high < HIDE + 7; this.note(SONGS[this.song], this.i++, this.next, hot, S.mode === 'play'); this.next += 60 / (SONGS[this.song].bpm * (hot ? 1.04 : 1)) / 4; }
+  },
+  /* 둥근 건반 소리: 사인파 둘을 겹치고 위쪽 배음은 금방 사라지게 한다 */
+  key(f, len, vol, t) { this.osc(f, f, len, 'sine', vol, t, this.pump, 0, true); this.osc(f * 2, f * 2, len * .35, 'sine', vol * .22, t, this.pump); },
+  /* 여러 음을 살짝 어긋나게 겹친 부드러운 화음 */
+  chord(fs, len, vol, cut, t, soft) {
+    const c = this.ctx, q = c.createBiquadFilter(), g = c.createGain(); q.type = 'lowpass'; q.Q.value = .6; q.frequency.setValueAtTime(cut, t); q.frequency.exponentialRampToValueAtTime(cut * .45, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + (soft ? len * .3 : .012)); g.gain.exponentialRampToValueAtTime(.0001, t + len); q.connect(g).connect(this.pump); g.connect(this.room);
+    for (const f of fs) for (const d of [-7, 7]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(q); o.start(t); o.stop(t + len + .02); }
+  },
+  note(s, i, t, hot, full) {
+    const k = i % 16, bar = (i / 16 | 0) % 4, part = (i / 64 | 0) % 4, hz = n => 440 * 2 ** ((n - 69) / 12), ch = s.chords[bar], D = this.drums, M = this.pump, step = 15 / s.bpm, rest = part === 2 && bar < 2 && !hot;   // 세 번째 부분은 잠깐 쉬어 간다
+    if (full && !rest && k % 4 === 0) { this.osc(120, 44, .24, 'sine', .8, t, D); M.gain.setValueAtTime(.35, t); M.gain.linearRampToValueAtTime(1, t + step * 3); }
+    if (full && !rest && (k === 4 || k === 12)) this.hiss(.15, 1300, .3, t, D, 'bandpass');
+    if (full && !rest) { if (k % 4 === 2) this.hiss(.07, 6000, .055, t, D); else if (k % 2) this.hiss(.03, 5000, hot ? .03 : .016, t, D); }
+    if (full && !rest && s.bass.includes(k)) { const b = hz(s.root - 12 + ch[0]); this.osc(b, b, .22, 'sine', .42, t, M); this.osc(b, b, .16, 'triangle', .2, t, M, 420); }
+    if (!k) this.chord(ch.map(n => hz(s.root + 12 + n)), step * 17, .035, 620, t, true);
+    if ((full || part % 2) && s.stab.includes(k)) this.chord(ch.map(n => hz(s.root + 12 + n)), .32, hot ? .07 : .055, rest ? 700 : part === 3 ? 1900 : 1400, t);
+    const m = k % 2 ? null : s.lead[(i % 64) / 2]; if (m != null && part) this.key(hz(s.root + 12 + m), .55, .13, t);
+  },
+  play(n, a = 0) { if (!this.ctx || this.muted) return; this.sfx[n].call(this, this.ctx.currentTime, this.master, a); },
+  sfx: {
+    move(t, o) { this.hiss(.025, 900, .12, t, o, 'bandpass'); }, turn(t, o) { this.hiss(.04, 1300, .16, t, o, 'bandpass'); this.osc(300, 360, .05, 'sine', .07, t, o); }, hold(t, o) { this.osc(260, 390, .14, 'sine', .2, t, o); },
+    lock(t, o) { this.osc(150, 80, .08, 'sine', .28, t, o); }, hard(t, o) { this.osc(140, 42, .2, 'sine', .6, t, o); this.hiss(.08, 700, .2, t, o, 'lowpass'); },
+    line(t, o, a) { const r = 262 * 2 ** (Math.min(a, 9) / 12); for (const n of [0, 7, 12]) { this.osc(r * 2 ** (n / 12), r * 2 ** (n / 12), .5, 'sine', .15, t, o); } this.hiss(.35, 1600, .18, t, o, 'bandpass'); this.osc(120, 50, .25, 'sine', .35, t, o); },
+    big(t, o) { for (const n of [0, 4, 7, 11, 14]) this.osc(262 * 2 ** (n / 12), 262 * 2 ** (n / 12), 1.1, 'sine', .13, t, o); this.hiss(.9, 1100, .32, t, o, 'bandpass'); this.osc(110, 30, .7, 'sine', .7, t, o); },
+    rise(t, o) { this.osc(50, 95, .35, 'sine', .5, t, o); this.hiss(.3, 300, .25, t, o, 'lowpass'); }, level(t, o) { [0, 7].forEach((n, i) => this.osc(330 * 2 ** (n / 12), 330 * 2 ** (n / 12), .45, 'sine', .2, t + i * .14, o)); },
+    win(t, o) { [[0, 4, 7], [5, 9, 12], [7, 12, 16]].forEach((c, i) => c.forEach(n => this.osc(262 * 2 ** (n / 12), 262 * 2 ** (n / 12), i === 2 ? 1.3 : .4, 'sine', .15, t + i * .24, o))); }, lose(t, o) { [0, -5].forEach((n, i) => this.osc(220 * 2 ** (n / 12), 208 * 2 ** (n / 12), .8, 'sine', .28, t + i * .3, o)); },
+  },
+};
+
+/* ============================================================ 5. INPUT */
+const Input = {
+  dir: 0, das: 0, soft: false, down: new Set(),
+  press(k) {
+    if (S.mode !== 'play') return; this.down.add(k);
+    if (k === 'left' || k === 'right') { this.dir = k === 'left' ? -1 : 1; this.das = DAS; G.move(this.dir); } else if (k === 'soft') this.soft = true; else if (k === 'hard') G.hard(); else if (k === 'hold') G.hold(); else G.turn(k === 'ccw' ? -1 : 1);
+  },
+  release(k) { this.down.delete(k); if (k === 'soft') this.soft = false; const l = this.down.has('left'), r = this.down.has('right'), d = l && r ? this.dir : l ? -1 : r ? 1 : 0; if (d !== this.dir) { this.dir = d; this.das = DAS; } },
+  step(dt) { if (!this.dir) return; this.das -= dt; while (this.das <= 0) { this.das += ARR; if (!G.move(this.dir)) { this.das = ARR; break; } } },
+  clear() { this.down.clear(); this.dir = 0; this.soft = false; },
+};
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'soft', KeyS: 'soft', ArrowUp: 'cw', KeyX: 'cw', KeyW: 'cw', KeyZ: 'ccw', Space: 'hard', KeyC: 'hold', ShiftLeft: 'hold', ShiftRight: 'hold' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return; const k = KEYS[e.code];
+  if (S.mode === 'play' && k) { e.preventDefault(); if (!e.repeat) Input.press(k); return; }
+  if (e.repeat) { if (e.code === 'Space' || e.code === 'Enter') e.preventDefault(); return; }
+  if (e.code === 'KeyM') UI.mute(); if (e.code === 'KeyN') { Sound.unlock(); Sound.tune(1); } if (e.code === 'KeyP' || e.code === 'Escape') S.mode === 'play' ? UI.pause() : S.mode === 'pause' && UI.resume();
+});
+addEventListener('keyup', e => KEYS[e.code] && Input.release(KEYS[e.code]));
+for (const b of document.querySelectorAll('#pad button')) {
+  const k = b.dataset.k, up = () => { b.classList.remove('on'); Input.release(k); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 터치 */ } b.classList.add('on'); Input.press(k); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up);
+}
+addEventListener('contextmenu', e => e.preventDefault());
+/* 판 위에서 직접 조작: 좌우로 끌면 이동, 아래로 끌면 천천히 내리기, 톡 치면 회전. 바로 떨구기는 버튼에만 둔다 */
+const canvas = document.getElementById('game'); let drag = null;
+canvas.addEventListener('pointerdown', e => { if (S.mode === 'play') drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, used: false }; });
+canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const c = View.cell * 1.05; while (Math.abs(e.clientX - drag.x) >= c) { const d = Math.sign(e.clientX - drag.x); drag.x += d * c; drag.used = true; G.move(d); } if (e.clientY - drag.sy > c * 1.5) { Input.soft = true; drag.used = true; } });
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (!drag || drag.id !== e.pointerId) return; if (n === 'pointerup' && !drag.used && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 12) G.turn(1); if (!Input.down.has('soft')) Input.soft = false; drag = null; });
+
+/* ============================================================ 6. RENDER */
+const ctx = canvas.getContext('2d', { alpha: false }), touch = matchMedia('(hover:none),(pointer:coarse)').matches;
+/* 그래픽 장치가 초기화되면 미리 그린 그림이 지워지므로 그리는 방법을 기억해 두었다가 다시 그린다 */
+const layers = []; let repaintT = 0;
+const repaint = () => { clearTimeout(repaintT); repaintT = setTimeout(() => layers.forEach(f => f()), 30); };
+const layer = (w, h, draw) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h; draw(g, w, h); layers.push(() => { g.reset ? g.reset() : (c.width = w); draw(g, w, h); }); c.addEventListener('contextrestored', repaint); return c; };
+canvas.addEventListener('contextrestored', repaint);
+const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const Art = {
+  /* 유리처럼 빛나는 블록: 바깥 빛, 경사면, 안쪽 면, 반사광 */
+  block: COLORS.map((c, k) => k ? layer(96, 96, g => {
+    rr(g, 2, 2, 92, 92, 14); g.fillStyle = c; g.fill(); g.save(); g.clip();
+    const q = g.createLinearGradient(0, 0, 96, 96); q.addColorStop(0, '#ffffff99'); q.addColorStop(.35, '#ffffff11'); q.addColorStop(.65, '#00000011'); q.addColorStop(1, '#00000080'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); g.restore();
+    rr(g, 15, 15, 66, 66, 9); g.fillStyle = c; g.fill(); const p = g.createRadialGradient(36, 30, 4, 48, 48, 56); p.addColorStop(0, '#ffffff90'); p.addColorStop(.5, '#ffffff14'); p.addColorStop(1, '#00000045'); g.fillStyle = p; g.fill();
+    if (k === 8) { g.strokeStyle = '#00000050'; g.lineWidth = 4; g.beginPath(); g.moveTo(24, 62); g.lineTo(42, 48); g.lineTo(38, 30); g.moveTo(42, 48); g.lineTo(68, 58); g.stroke(); }
+    if (k === 9) { g.fillStyle = '#fff'; g.strokeStyle = '#a86400'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 11 : 26; g.lineTo(48 + Math.cos(a) * r, 49 + Math.sin(a) * r); } g.closePath(); g.stroke(); g.fill(); }
+    g.fillStyle = '#ffffffb0'; rr(g, 12, 8, 40, 5, 3); g.fill();
+  }) : null),
+  glows: {}, glow(c) { return this.glows[c] ||= layer(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, c + 'ff'); q.addColorStop(.4, c + '66'); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }); },
+};
+const View = { W: 0, H: 0, dpr: 1, cell: 20, x: 0, y: 0, wide: true,
+  resize() {
+    const W = innerWidth || 800, H = innerHeight || 600, css = document.documentElement.style; this.W = W; this.H = H; this.dpr = Math.min(2, devicePixelRatio || 1); canvas.width = W * this.dpr; canvas.height = H * this.dpr; this.wide = W > H * .8; document.body.classList.toggle('wide', this.wide);
+    if (this.wide) { const foot = touch ? 0 : 22; this.cell = Math.floor(Math.min((H - foot - 24) / 20, W / 23)); this.x = Math.round(W / 2 - this.cell * 5); this.y = Math.round((H - foot - this.cell * 20) / 2); return; }
+    /* 세로 화면: 판은 왼쪽에 최대한 크게, 오른쪽 좁은 세로줄에 다음, 보관, 내리기 */
+    const pad = touch ? clamp(H * .115, 70, 108) : 24, top = 74; const C = this.cell = Math.floor(Math.min((W - 88) / 10, (H - top - pad - 30) / 20)); const sw = clamp(W - C * 10 - 24, 66, 120);
+    this.x = Math.round((W - C * 10 - sw - 10) / 2); this.y = Math.round(top + Math.max(0, (H - top - pad - 30 - C * 20) / 2)); const sx = this.x + C * 10 + 10, h = C * 20; this.side = { x: sx, w: sw, next: h * .46, hy: this.y + h * .48, hh: h * .22 };
+    for (const [k, v] of Object.entries({ ph: pad, sx, sw, hy: this.side.hy, hh: this.side.hh, dy: this.y + h * .72, dh: h * .28 })) css.setProperty('--' + k, `${v}px`);
+  } };
+const sky = Array.from({ length: 130 }, () => ({ x: Math.random(), y: Math.random(), z: rand(.2, 1), p: rand(0, TAU) }));
+const FONT = '"Pretendard","Malgun Gothic",sans-serif', BIG = '"Black Han Sans","Malgun Gothic",sans-serif';
+const R = {
+  text(s, x, y, size, c = '#f4f1ff', align = 'left', font = `600 ${size}px ${FONT}`) { ctx.font = font; ctx.textAlign = align; ctx.fillStyle = c; ctx.fillText(s, x, y); },
+  glow(x, y, r, c, a) { ctx.globalAlpha = a; ctx.drawImage(Art.glow(c), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; },
+  /* 잔잔한 배경: 천천히 흐르는 오로라와 별. 음악 박자에는 반응하지 않는다 */
+  back(now) {
+    const { W, H } = View, [a, b, c] = conf().sky, t = calm ? 0 : now; let q = ctx.createLinearGradient(0, 0, 0, H); q.addColorStop(0, a); q.addColorStop(.7, b); q.addColorStop(1, '#0b0a1e'); ctx.fillStyle = q; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; for (const s of sky) { ctx.globalAlpha = s.z * (.5 + .12 * Math.sin(t * .5 + s.p)); const k = s.z * 2; ctx.fillRect((s.x + t * .0015 * s.z) % 1 * W, s.y * H, k, k); }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let n = 0; n < 3; n++) {
+      const y0 = H * (.2 + n * .2), h = H * .3; q = ctx.createLinearGradient(0, y0 - h * .5, 0, y0 + h); q.addColorStop(0, c + '00'); q.addColorStop(.45, (n % 2 ? b : c) + '38'); q.addColorStop(1, c + '00'); ctx.fillStyle = q; ctx.globalAlpha = .75; ctx.beginPath();
+      const wave = x => Math.sin(x * 3.2 + t * .09 + n * 2) * .1 + Math.sin(x * 5.3 - t * .06 + n) * .05; for (let k = 0; k <= 24; k++) ctx.lineTo(k / 24 * W, y0 + wave(k / 24) * H - h * .5); for (let k = 24; k >= 0; k--) ctx.lineTo(k / 24 * W, y0 + wave(k / 24 + .25) * H + h); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  },
+  mini(k, cx, cy, s, dim) { if (!k) return; const m = MATS[k][0], cs = []; m.forEach((r, y) => r.forEach((v, x) => v && cs.push([x, y]))); const w = Math.max(...cs.map(c => c[0])) + 1, x0 = Math.min(...cs.map(c => c[0])), y0 = Math.min(...cs.map(c => c[1])), h = Math.max(...cs.map(c => c[1])) + 1; ctx.globalAlpha = dim ? .35 : 1; for (const [x, y] of cs) ctx.drawImage(Art.block[k], cx + (x - (w + x0) / 2) * s, cy + (y - (h + y0) / 2) * s, s, s); ctx.globalAlpha = 1; },
+  panel(x, y, w, h, label) { ctx.fillStyle = '#0b0a1eb0'; rr(ctx, x, y, w, h, 14); ctx.fill(); if (label) this.text(label, x + w / 2, y + 23, 17, '#d6d1f2', 'center'); },
+  board(now, dt) {
+    const { cell: C, x: X, y: Y } = View, acc = conf().sky[2]; const by = C * FX.bump; ctx.save(); ctx.translate(rand(-1, 1) * FX.shake, rand(-1, 1) * FX.shake + by);
+    this.glow(X + C * 5, Y + C * 10, C * 15, acc, .14); ctx.fillStyle = '#080716e0'; rr(ctx, X - 5, Y - 5, C * 10 + 10, C * 20 + 10, 10); ctx.fill(); ctx.strokeStyle = acc; ctx.lineWidth = 2.5; ctx.globalAlpha = .7; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff0a'; for (let x = 0; x < COLS; x += 2) ctx.fillRect(X + x * C, Y, C, C * 20); ctx.save(); ctx.beginPath(); ctx.rect(X, Y, C * 10, C * 20); ctx.clip();
+    const at = (x, y) => [X + x * C, Y + (y - HIDE) * C];
+    for (const q of FX.trails) { const [x, y] = at(q.x, q.y0), h = (q.y1 - q.y0 + 1) * C, g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, q.c + '00'); g.addColorStop(1, q.c); ctx.globalAlpha = q.l / .28 * .6; ctx.fillStyle = g; ctx.fillRect(x + 1, y, C - 2, h); } ctx.globalAlpha = 1;
+    const fc = FX.clear, u = fc ? 1 - fc.l / fc.L : 0;
+    for (let y = HIDE - 1; y < ROWS; y++) {
+      const gone = fc && fc.rows.includes(y), off = FX.fall[y] || 0; if (off) FX.fall[y] = Math.abs(off) < .02 ? 0 : off * Math.exp(-16 * dt);
+      for (let x = 0; x < COLS; x++) { const v = S.grid[y]?.[x]; if (!v) continue; const [a, b] = at(x, y - off);
+        if (gone) { const d = clamp(u * 1.9 - Math.abs(x - 4.5) / 5 * .8, 0, 1), s = C * (1 - d); if (s > 1) ctx.drawImage(Art.block[v], a + (C - s) / 2, b + (C - s) / 2, s, s); if (d > 0 && !fc['p' + x + y]) { fc['p' + x + y] = 1; burst(x + .5, y + .5, COLORS[v], fc.n === 4 ? 5 : 3, 8); } }
+        else { ctx.drawImage(Art.block[v], a, b, C, C); if (v === 9) this.glow(a + C / 2, b + C / 2, C * .95, '#ffe27a', .35); } }
+      if (gone) { const [, b] = at(0, y); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - u; ctx.fillStyle = fc.n === 4 ? '#ffd84d' : '#ffffff'; const w = C * 10 * Math.min(1, u * 3); ctx.fillRect(X + C * 5 - w / 2, b + C * u * .4, w, C * (1 - u * .8)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    }
+    if (FX.glow) { ctx.globalAlpha = Math.max(0, FX.glow.l / .22) * .7; ctx.fillStyle = '#fff'; for (const [x, y] of FX.glow.cs) { const [a, b] = at(x, y); ctx.fillRect(a, b, C, C); } ctx.globalAlpha = 1; if ((FX.glow.l -= dt) <= 0) FX.glow = null; }
+    const p = S.cur; if (p && S.mode !== 'over') {
+      const c = COLORS[p.k], gy = G.floor(); for (const [x, y] of G.cells(p, p.x, gy)) { const [a, b] = at(x, y); ctx.globalAlpha = .2; ctx.fillStyle = c; rr(ctx, a + 1, b + 1, C - 2, C - 2, C * .15); ctx.fill(); ctx.globalAlpha = .95; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke(); } ctx.globalAlpha = 1;
+      const k = 1 - Math.exp(-38 * dt); p.vx += (p.x - p.vx) * k; p.vy += (p.y - p.vy) * k; if (Math.abs(p.y - p.vy) > 2) p.vy = p.y;
+      for (const [x, y] of G.cells(p, p.vx, p.vy)) { const [a, b] = at(x, y); this.glow(a + C / 2, b + C / 2, C * 1.15, c, .35); } for (const [x, y] of G.cells(p, p.vx, p.vy)) { const [a, b] = at(x, y); ctx.drawImage(Art.block[p.k], a, b, C, C); }
+    }
+    ctx.restore(); ctx.globalCompositeOperation = 'lighter';
+    for (const q of FX.parts) { const [a, b] = at(q.x, q.y), s = q.s * C * (.4 + .6 * q.l / q.L); ctx.globalAlpha = Math.min(1, q.l / q.L * 1.6); ctx.save(); ctx.translate(a, b); ctx.rotate(q.r + q.l * 7); ctx.fillStyle = q.c; ctx.fillRect(-s, -s, s * 2, s * 2); ctx.restore(); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    const c = conf(); if (c.rise && S.mode === 'play' && S.riseT < 3) { ctx.globalAlpha = .5 + .5 * Math.sin(now * 14); ctx.fillStyle = '#ff5b6e'; ctx.fillRect(X, Y + C * 20 - 5, C * 10 * (1 - S.riseT / 3), 7); ctx.globalAlpha = 1; }
+    for (const q of FX.texts) { const e = q.l / q.L, pop = 1 + .5 * Math.max(0, e - .85) / .15, size = Math.round(C * 1.25 * q.size * pop); ctx.globalAlpha = Math.min(1, e * 3); ctx.font = `${size}px ${BIG}`; const w = ctx.measureText(q.s).width, z = Math.round(size * Math.min(1, C * 9.6 / w)); ctx.lineJoin = 'round'; ctx.lineWidth = z * .2; ctx.strokeStyle = '#0b0a1e'; ctx.font = `${z}px ${BIG}`; ctx.textAlign = 'center'; const y = Y + C * 20 * q.y - (1 - e) * C; ctx.strokeText(q.s, X + C * 5, y); ctx.fillStyle = q.c; ctx.fillText(q.s, X + C * 5, y); } ctx.globalAlpha = 1; ctx.restore();
+  },
+  hud() {
+    const { cell: C, x: X, y: Y, W, wide } = View, c = conf(), goal = UI.goal(), acc = c.sky[2], prog = c.goal === 'lines' ? S.lines / c.n : c.goal === 'stars' ? 1 - S.stars / (S.total || 1) : S.lines % 10 / 10;
+    const bar = (x, y, w) => { ctx.fillStyle = '#ffffff22'; rr(ctx, x, y, w, 8, 4); ctx.fill(); ctx.fillStyle = acc; rr(ctx, x, y, Math.max(8, w * clamp(prog, 0, 1)), 8, 4); ctx.fill(); };
+    const left = c.goal === 'lines' ? `${Math.max(0, c.n - S.lines)}줄 남음` : c.goal === 'stars' ? `별 ${S.stars}개 남음` : `레벨 ${S.level}`;
+    if (wide) {
+      const w = Math.min(C * 6, X - 26), lx = X - w - 18, rx = X + C * 10 + 18, s = C * .78; if (w < 70) return;
+      this.panel(lx, Y, w, C * 4, touch ? '보관' : '보관 (C)'); this.mini(S.hold, lx + w / 2, Y + C * 2.35, s, S.held);
+      this.panel(lx, Y + C * 4.5, w, Math.max(C * 7.5, 166), S.stage < 0 ? '무한 모드' : `스테이지 ${S.stage + 1}`); this.text(c.name, lx + 12, Y + C * 4.5 + 48, 20, '#fff', 'left', `22px ${BIG}`); this.text(left, lx + 12, Y + C * 4.5 + 76, 16, acc); bar(lx + 12, Y + C * 4.5 + 88, w - 24); this.text('점수', lx + 12, Y + C * 4.5 + 124, 14, '#b9b3dc'); this.text(fmt(S.score), lx + 12, Y + C * 4.5 + 152, 24, '#fff', 'left', `26px ${BIG}`);
+      const top = Math.max(Y, 62); this.panel(rx, top, w, C * 14.2, '다음'); S.next.slice(0, 5).forEach((k, i) => this.mini(k, rx + w / 2, top + C * (2.3 + i * 2.6), i ? s * .85 : s));
+    } else {
+      const q = View.side, m = Math.min(C * .72, q.w / 4.6), cx = q.x + q.w / 2; this.text(fmt(S.score), 12, 33, 28, '#fff', 'left', `30px ${BIG}`); this.text(S.stage < 0 ? left : `${S.stage + 1}단계 ${left}`, 12, 54, 18, acc); bar(X, Y - 15, C * 10);
+      this.panel(q.x, Y - 5, q.w, q.next, '다음'); S.next.slice(0, 3).forEach((k, i) => this.mini(k, cx, Y + q.next * (.28 + i * .27), m)); this.panel(q.x, q.hy, q.w, q.hh, touch ? '' : '보관'); this.mini(S.hold, cx, q.hy + q.hh * .62, m, S.held);
+    }
+  },
+  draw(now, dt) {
+    ctx.setTransform(View.dpr, 0, 0, View.dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; this.back(now); if (S.mode === 'menu') return; this.board(now, dt); this.hud();
+    if (FX.flash > 0) { ctx.globalAlpha = FX.flash * (calm ? .15 : .5); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, View.W, View.H); ctx.globalAlpha = 1; }
+  },
+};
+function effects(dt) {
+  for (const q of FX.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 22 * dt; q.l -= dt; } for (const q of [...FX.texts, ...FX.trails]) q.l -= dt;
+  for (const n of ['parts', 'texts', 'trails']) FX[n] = FX[n].filter(q => q.l > 0); FX.shake *= Math.exp(-9 * dt); FX.bump *= Math.exp(-14 * dt); FX.flash = Math.max(0, FX.flash - dt * 1.6);
+}
+
+/* ============================================================ 7. UI */
+const $ = id => document.getElementById(id);
+const UI = {
+  pending: null,
+  goal() { const c = conf(); return c.goal === 'lines' ? `${c.n}줄을 지우세요` : c.goal === 'stars' ? '별돌을 모두 지우세요' : '오래 버티세요'; },
+  show(id) { for (const s of ['menu', 'paused', 'over']) $(s).hidden = s !== id; $('pause').hidden = S.mode !== 'play'; $('credit').hidden = S.mode === 'play'; document.body.classList.toggle('play', S.mode === 'play'); if (!id) document.activeElement?.blur(); },
+  fresh(i) { run = { base: 0, q: null }; G.start(i); },
+  open() { let n = 0; while (medals[n]) n++; return n; },
+  mode(m) { this.free = m; Store.set('mode', m); $('stageBox').hidden = m; $('freeBox').hidden = !m; $('mStage').setAttribute('aria-pressed', !m); $('mFree').setAttribute('aria-pressed', m); const l = m ? ranks : sranks; $('top3').hidden = !l.length; this.table('mranks', l, 3); },
+  page(p) {
+    const open = this.open(), max = Math.floor(open / 12) + 1; this.p = p = clamp(p, 0, max);
+    $('stages').replaceChildren(...Array.from({ length: 12 }, (_, j) => {
+      const i = p * 12 + j, c = stageAt(i), b = document.createElement('button'), m = medals[i] || 0, lock = i > open; b.style.setProperty('--c', c.sky[2]); b.disabled = lock;
+      for (const [t, s] of [['span', `${i + 1}. ${c.name}`], ['small', lock ? '잠김' : c.goal === 'lines' ? `${c.n}줄 지우기` : '별돌 지우기'], ['i', lock ? '' : '★'.repeat(m) + '☆'.repeat(3 - m)]]) { const el = document.createElement(t); el.textContent = s; b.append(el); }
+      b.onclick = () => { Sound.unlock(); this.fresh(i); }; return b;
+    })); $('prev').disabled = !p; $('more').disabled = p === max; $('cont').textContent = `스테이지 ${open + 1} 시작`;
+  },
+  menu() {
+    this.enter(); S = { mode: 'menu', stage: S.stage ?? 0, grid: [], t: 0 }; FX.reset(); this.page(Math.floor(this.open() / 12)); this.mode(!!Store.get('mode', false));
+    this.show('menu');
+  },
+  pause() { if (S.mode !== 'play') return; S.mode = 'pause'; Input.clear(); $('pInfo').textContent = `${conf().name}, ${this.goal()}`; this.show('paused'); $('resume').focus(); },
+  resume() { Sound.unlock(); S.mode = 'play'; this.show(); },
+  over(win, stars) {
+    const end = S.stage < 0, c = conf(); $('oTitle').textContent = end ? '여기까지!' : win ? '스테이지 완료!' : '꼭대기에 닿았습니다';
+    const list = end ? ranks : sranks, total = Math.round((end ? 0 : run.base) + S.score); if (end) run = { base: 0, q: null };
+    $('oNote').textContent = win ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}  ${fmt(S.score)}점, 블록 ${S.pieces}개 사용.${stars < 3 ? ` ${c.par}개 안에 끝내면 별 3개입니다.` : ''}` : end ? `${fmt(S.score)}점, ${S.lines}줄, 레벨 ${S.level}` : `${fmt(S.score)}점. 다시 도전해 보세요.`;
+    $('next').textContent = win ? '다음 스테이지' : '다시 하기'; $('again').hidden = !win; this.won = win; if (!end && run.base) $('oNote').textContent += ` 이어서 모은 점수는 ${fmt(total)}점입니다.`;
+    if (run.q && total > run.q.s) { run.q.s = total; run.q.g = S.stage + 1; saveRanks(); }                 // 이미 이름을 적었으면 점수만 올린다
+    const ok = !run.q && total > 0 && list.filter(q => q.s >= total).length < 10;
+    this.pending = ok ? { s: total, g: end ? 0 : S.stage + 1, list } : null; $('entry').hidden = !ok; $('nick').value = Store.get('nick', ''); this.table('ranks', list, 5, run.q);
+    const now = S; setTimeout(() => { if (S !== now) return; this.opened = performance.now(); this.show('over'); if (ok && !touch && !(win && $('nick').value)) { $('nick').focus(); $('nick').select(); } else if (!ok || !touch) $('next').focus(); }, win ? 1100 : 700);
+  },
+  table(id, list, n, me) {
+    $(id).replaceChildren(...list.map((q, i) => [q, i]).filter(([q, i]) => i < n || q === me).map(([q, i]) => {
+      const li = document.createElement('li'), [a, b, c] = [`${i + 1}등`, q.n, `${fmt(q.s)}점`].map(t => { const el = document.createElement('span'); el.textContent = t; return el; }); li.classList.toggle('me', q === me);
+      if (Number.isFinite(q.g) && q.g > 0) { const g = document.createElement('small'); g.textContent = `${q.g}단계`; b.append(g); } li.append(a, b, c); return li;
+    }));
+  },
+  /* keep: 다음 스테이지로 이어 갈 때. 이름이 비어 있으면 저장하지 않고 다음에 다시 묻는다 */
+  enter(keep) {
+    const p = this.pending; if (!p) return; const n = [...$('nick').value.trim()].slice(0, 6).join(''); if (keep && !n) { this.pending = null; return; }
+    if (n) Store.set('nick', n); this.pending = null; const q = { n: n || '이름 없음', s: p.s, g: p.g }; p.list.push(q); if (p.g) run.q = q; saveRanks(); $('entry').hidden = true; this.table('ranks', p.list, 5, q);
+  },
+  mute() { Sound.unlock(); Sound.mute(); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; },
+};
+const ready = () => performance.now() - (UI.opened || 0) > 350;       // 연타로 바로 넘어가는 것 방지
+$('endless').onclick = () => { Sound.unlock(); UI.fresh(-1); }; $('resume').onclick = () => UI.resume(); $('pause').onclick = () => UI.pause(); $('mute').onclick = e => { UI.mute(); e.currentTarget.blur(); }; $('tune').onclick = e => { Sound.unlock(); Sound.tune(1); e.currentTarget.blur(); };
+$('next').onclick = () => { if (!ready()) return; UI.enter(UI.won); if (UI.won) { run.base += S.score; G.start(S.stage + 1); } else UI.fresh(S.stage); };
+$('mStage').onclick = () => UI.mode(false); $('mFree').onclick = () => UI.mode(true); $('prev').onclick = () => UI.page(UI.p - 1); $('more').onclick = () => UI.page(UI.p + 1); $('cont').onclick = () => { Sound.unlock(); UI.fresh(UI.open()); };
+for (const b of document.querySelectorAll('[data-act]')) b.onclick = () => { if (S.mode === 'over' && !ready()) return; const over = S.mode === 'over'; UI.enter(over && UI.won && b.dataset.act !== 'menu'); b.dataset.act === 'menu' ? UI.menu() : over && !UI.won ? UI.fresh(S.stage) : G.start(S.stage); };
+$('entry').onsubmit = e => { e.preventDefault(); if (ready()) { UI.enter(); $('next').focus(); } };
+$('nick').addEventListener('keydown', e => { if (e.key.length === 1 && (e.repeat || performance.now() - UI.opened < 500)) e.preventDefault(); });
+addEventListener('blur', () => UI.pause()); document.addEventListener('visibilitychange', () => document.hidden && UI.pause()); addEventListener('pagehide', () => UI.enter()); new ResizeObserver(() => View.resize()).observe(document.documentElement);
+
+/* ============================================================ 8. LOOP */
+let last = performance.now();
+function frame(now) { requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .05); last = now; G.step(dt); if (S.mode !== 'pause') effects(dt); R.draw(now / 1000, dt); }
+function boot(d = {}) { View.resize(); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; document.fonts?.load(`40px "Black Han Sans"`, [...Array(60).keys()].map(i => stageAt(i).name).join('') + '0123456789,레벨콤보줄두세네한연속티스핀완전비우기별돌을모두지우세요오래버티무한드').catch(() => {}); if (d.run?.grid) { S = d.run; UI.pause(); } else UI.menu(); requestAnimationFrame(frame); }
+const hot = window.claude?.hot; hot?.snapshot?.(() => ['play', 'pause'].includes(S.mode) ? { run: { ...S, mode: 'play' } } : {}); hot?.ready ? hot.ready(boot) : boot(hot?.data);
+/* 개발용: 주소 끝에 #debug */
+if (location.hash === '#debug') window.game = { get S() { return S; }, set S(v) { S = v; }, G, FX, UI, View, Input, Sound, stageAt, STAGES, SONGS, MATS, KICK, KICKI };
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
