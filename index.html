@@ -55,6 +55,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--turn);outline-o
 .screen{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:safe center;overflow:auto;padding:64px 16px 60px;background:#0b0a1ecc;touch-action:pan-y;z-index:1}
 .box{width:min(720px,100%);text-align:center}
 .box h1{font-size:clamp(52px,12vw,104px)}
+#oNote{font-size:22px;color:var(--ink)}
 .box h2{font-size:clamp(34px,8vw,56px)}
 .box p{margin:8px 0 18px;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
@@ -63,18 +64,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--turn);outline-o
 .alt{padding:12px 20px;border-radius:14px;background:#ffffff1f;font-weight:600}
 .alt:disabled{opacity:.35;cursor:default}
 .alt:hover{background:#ffffff33}
-#modes{margin-bottom:16px}#modes button{flex:1;padding:10px 14px;border-radius:14px;background:#ffffff14;border:2px solid transparent;font-weight:700;font-size:18px;line-height:1.3}#modes small{display:block;font-size:15px;font-weight:400;color:var(--soft)}#modes [aria-pressed=true]{border-color:var(--go);background:#ffd84d24}
-#stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
-#stages button{display:grid;gap:2px;justify-items:start;text-align:left;padding:10px 12px;border-radius:14px;background:var(--c);color:#0b0a1e;font-weight:700;line-height:1.25}
-#stages button small{font-weight:600;font-size:14px}
-#stages button:disabled{background:#ffffff14;color:#ffffff80;cursor:default}
-#stages i{font-style:normal;letter-spacing:2px;font-size:14px}
-@media(max-width:620px){#stages{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#stages button{padding:8px 10px;font-size:14px}}
+#tools svg{width:24px;height:24px;display:block}svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#menu .box{width:min(420px,100%);min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:20px}#menu h1{font-size:clamp(46px,13vw,68px)}
+#modes{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:#ffffff12}#modes button{border-radius:12px;background:none;font-weight:700;font-size:18px;color:var(--soft)}#modes [aria-pressed=true]{background:#ffffff26;color:var(--ink)}
+#pager{display:flex;justify-content:center;align-items:center;gap:18px;color:var(--soft);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}#pager span{min-width:5em}#pager button{width:52px;border-radius:12px;background:none;font-size:30px;line-height:1}#pager button:disabled{opacity:.2;cursor:default}
+#cont{width:100%;padding:16px;font-size:22px}#freeBox{margin:0;padding:48px 0;font-size:20px}
+@media(orientation:portrait) and (max-width:700px){#menu{padding-top:72px;padding-bottom:44px}#menu #cont{margin-top:auto}#menu h1{margin-top:auto}}
+#stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+#stages button{display:grid;place-items:center;align-content:center;gap:2px;height:76px;padding:0;border-radius:16px;background:#ffffff1f;font-size:28px;font-weight:700;line-height:1.1}
+#stages button:hover{background:#ffffff33}#stages .now{background:var(--go);color:#241a00}#stages .now:hover{background:#ffe98f}
+#stages button:disabled{background:#ffffff0a;color:#ffffff59;font-size:20px;cursor:default}#stages button:disabled svg{width:18px;height:18px}
+#stages i{font-style:normal;font-size:15px;letter-spacing:1px;color:var(--go)}#stages .now i{color:#241a00}
 #entry{width:min(340px,100%);margin:0 auto 14px}
 #entry label{display:block;margin-bottom:6px;color:var(--go);font-weight:700}
 #entry div{display:flex;gap:8px}
 #nick{flex:1;min-width:0;padding:8px 14px;border:2px solid var(--go);border-radius:14px;background:#0b0a1e;color:var(--ink);font-family:inherit;font-size:22px;font-weight:700;text-align:center;user-select:text;-webkit-user-select:text}
-#top3 h3{margin:20px 0 8px;font-size:18px}
 .ranks small{margin-left:6px;font-size:14px;opacity:.8}
 .ranks{list-style:none;margin:0 auto 18px;padding:0;width:min(340px,100%);font-variant-numeric:tabular-nums}
 .ranks li{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;padding:5px 14px;border-radius:12px;text-align:left}
@@ -90,25 +94,27 @@ body.wide #pad button{pointer-events:auto}
 body.wide #pad .hold,body.wide #pad .soft{position:static;width:auto;height:auto;display:block;padding:0;background:#1b1840e6}
 body.wide #pad .hold{grid-area:1/1}body.wide #pad .soft{grid-area:1/2}body.wide #pad .l{grid-area:2/1}body.wide #pad .r{grid-area:2/2}body.wide #pad .turn{grid-area:1/4}body.wide #pad .drop{grid-area:2/4}
 @media(hover:none),(pointer:coarse){body.play #foot{display:none}}
-@media(max-width:620px){.box p{font-size:18px}#stages button{font-size:16px}#modes button{font-size:20px}}
+@media(max-width:620px){.box p{font-size:18px}}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="별 쌓는 밤 게임 화면"></canvas>
-<div id="tools"><button id="tune" aria-label="다음 음악">음악</button><button id="mute">소리 끄기</button><button id="pause" hidden>멈춤</button></div>
+<svg hidden><symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 14v4M8 20h8"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol><symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol><symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol></svg>
+<div id="tools"><button id="cup" aria-label="순위표"><svg><use href="#i-cup"/></svg></button><button id="tune" aria-label="다음 음악"><svg><use href="#i-note"/></svg></button><button id="mute"><svg><use href="#i-on"/></svg></button><button id="pause" hidden>멈춤</button></div>
 <div id="pad">
   <button class="l" data-k="left">◀<small>왼쪽</small></button><button class="r" data-k="right">▶<small>오른쪽</small></button><button class="turn" data-k="cw">회전<small>돌리기</small></button>
   <button class="soft" data-k="soft">내리기<small>꾹 누르기</small></button><button class="hold" data-k="hold">보관</button><button class="drop" data-k="hard">떨구기<small>한 번에 바닥</small></button>
 </div>
-<section id="menu" class="screen"><div class="box"><h1>별 쌓는 밤</h1><p>가로줄을 꽉 채워 지우세요. 스테이지마다 쌓인 모양과 목표가 다릅니다.</p><div id="modes" class="row" role="group" aria-label="모드"><button id="mStage">스테이지 모드<small>쌓인 블록을 부수며 끝없이 도전</small></button><button id="mFree">무한 모드<small>빈 판에서 끝까지 쭉</small></button></div>
-  <div id="stageBox"><div id="stages"></div><div class="row"><button class="alt" id="prev">이전</button><button class="go" id="cont"></button><button class="alt" id="more">다음</button></div></div>
-  <div id="freeBox" hidden><p>쌓인 블록도 목표도 없습니다. 10줄마다 빨라지고, 점수는 순위표에 남습니다.</p><div class="row"><button class="go" id="endless">시작하기</button></div></div>
-  <div id="top3"><h3>순위표</h3><ol id="mranks" class="ranks"></ol></div></div></section>
-<section id="paused" class="screen" hidden><div class="box"><h2>잠시 멈춤</h2><p id="pInfo"></p><div class="row"><button class="go" id="resume">계속하기</button><button class="alt" data-act="retry">처음부터</button><button class="alt" data-act="menu">스테이지 고르기</button></div></div></section>
+<section id="menu" class="screen"><div class="box"><h1>별 쌓는 밤</h1>
+  <div id="modes" role="group" aria-label="모드"><button id="mStage">스테이지</button><button id="mFree">무한</button></div>
+  <div id="stageBox"><div id="stages"></div><div id="pager"><button id="prev" aria-label="이전 스테이지">‹</button><span id="pageNo"></span><button id="more" aria-label="다음 스테이지">›</button></div></div>
+  <p id="freeBox" hidden></p><button class="go" id="cont"></button></div></section>
+<section id="rank" class="screen" hidden><div class="box"><h2>순위표</h2><p id="rankMode"></p><ol id="mranks" class="ranks"></ol><button class="go" id="rankClose">닫기</button></div></section>
+<section id="paused" class="screen" hidden><div class="box"><h2>잠시 멈춤</h2><p id="pInfo"></p><div class="row"><button class="go" id="resume">계속하기</button><button class="alt" data-act="retry">처음부터</button><button class="alt" data-act="menu">목록</button></div></div></section>
 <section id="over" class="screen" hidden><div class="box"><h2 id="oTitle"></h2><p id="oNote"></p>
   <form id="entry" hidden><label for="nick">이름을 남기세요</label><div><input id="nick" maxlength="6" placeholder="LDH" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="go">등록</button></div></form><ol id="ranks" class="ranks"></ol>
-  <div class="row"><button class="go" id="next"></button><button class="alt" id="again" data-act="retry">다시 하기</button><button class="alt" data-act="menu">스테이지 고르기</button></div></div></section>
-<footer id="foot"><div><span class="pc">이동 ← →&ensp; 회전 ↑&ensp; 조금씩 내리기 ↓&ensp; 바로 떨구기 스페이스&ensp; 보관 C&ensp; 멈춤 P&ensp; 음악 N&ensp; 소리 M</span><span class="tc">판을 좌우로 끌면 이동, 톡 치면 회전</span></div><div id="credit">개발자 LDH&ensp; 버그 및 기타 문의 dleogud3@gmail.com</div></footer>
+  <div class="row"><button class="go" id="next"></button><button class="alt" id="again" data-act="retry">다시 하기</button><button class="alt" data-act="menu">목록</button></div></div></section>
+<footer id="foot"><div id="keys"><span class="pc">이동 ← →&ensp; 회전 ↑&ensp; 조금씩 내리기 ↓&ensp; 바로 떨구기 스페이스&ensp; 보관 C&ensp; 멈춤 P&ensp; 음악 N&ensp; 소리 M</span><span class="tc">판을 좌우로 끌면 이동, 톡 치면 회전</span></div><div id="credit">개발자 LDH&ensp; 버그 및 기타 문의 dleogud3@gmail.com</div></footer>
 
 <script type="module">
 /* ============================================================ 1. CONFIG: 숫자와 스테이지는 여기서 바꾼다 */
@@ -453,18 +459,24 @@ const $ = id => document.getElementById(id);
 const UI = {
   pending: null,
   goal() { const c = conf(); return c.goal === 'lines' ? `${c.n}줄을 지우세요` : c.goal === 'stars' ? '별돌을 모두 지우세요' : '오래 버티세요'; },
-  show(id) { for (const s of ['menu', 'paused', 'over']) $(s).hidden = s !== id; $('pause').hidden = S.mode !== 'play'; $('credit').hidden = S.mode === 'play'; document.body.classList.toggle('play', S.mode === 'play'); if (!id) document.activeElement?.blur(); },
+  show(id) { for (const s of ['menu', 'rank', 'paused', 'over']) $(s).hidden = s !== id; $('cup').hidden = id !== 'menu'; $('keys').hidden = id === 'menu' || id === 'rank'; $('pause').hidden = S.mode !== 'play'; $('credit').hidden = S.mode === 'play'; document.body.classList.toggle('play', S.mode === 'play'); if (!id) document.activeElement?.blur(); },
   fresh(i) { run = { base: 0, q: null }; G.start(i); },
   open() { let n = 0; while (medals[n]) n++; return n; },
-  mode(m) { this.free = m; Store.set('mode', m); $('stageBox').hidden = m; $('freeBox').hidden = !m; $('mStage').setAttribute('aria-pressed', !m); $('mFree').setAttribute('aria-pressed', m); const l = m ? ranks : sranks; $('top3').hidden = !l.length; this.table('mranks', l, 3); },
+  mode(m) {
+    this.free = m; Store.set('mode', m); $('stageBox').hidden = m; $('freeBox').hidden = !m; $('mStage').setAttribute('aria-pressed', !m); $('mFree').setAttribute('aria-pressed', m);
+    $('freeBox').textContent = ranks.length ? `최고 ${fmt(ranks[0].s)}점` : '빈 판에서 끝까지 버티세요'; $('cont').textContent = m ? '시작' : `스테이지 ${this.open() + 1} 시작`;
+  },
+  rank() { const l = this.free ? ranks : sranks; $('rankMode').textContent = l.length ? (this.free ? '무한' : '스테이지') : '아직 기록이 없습니다'; this.table('mranks', l, 10); this.show('rank'); $('rankClose').focus(); },
   page(p) {
     const open = this.open(), max = Math.floor(open / 12) + 1; this.p = p = clamp(p, 0, max);
     $('stages').replaceChildren(...Array.from({ length: 12 }, (_, j) => {
-      const i = p * 12 + j, c = stageAt(i), b = document.createElement('button'), m = medals[i] || 0, lock = i > open; b.style.setProperty('--c', c.sky[2]); b.disabled = lock;
-      for (const [t, s] of [['span', `${i + 1}. ${c.name}`], ['small', lock ? '잠김' : c.goal === 'lines' ? `${c.n}줄 지우기` : '별돌 지우기'], ['i', lock ? '' : '★'.repeat(m) + '☆'.repeat(3 - m)]]) { const el = document.createElement(t); el.textContent = s; b.append(el); }
+      const i = p * 12 + j, b = document.createElement('button'), m = medals[i] || 0, lock = i > open, a = document.createElement('span'), z = document.createElement('i'); a.textContent = i + 1; b.append(a);
+      b.disabled = lock; b.classList.toggle('now', i === open); b.setAttribute('aria-label', `${i + 1}번 ${stageAt(i).name}, ${lock ? '잠김' : `별 ${m}개`}`);
+      if (lock) b.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#i-lock"/></svg>'); else { z.textContent = '★'.repeat(m) + '☆'.repeat(3 - m); b.append(z); }
       b.onclick = () => { Sound.unlock(); this.fresh(i); }; return b;
-    })); $('prev').disabled = !p; $('more').disabled = p === max; $('cont').textContent = `스테이지 ${open + 1} 시작`;
+    })); $('prev').disabled = !p; $('more').disabled = p === max; $('pageNo').textContent = `${p * 12 + 1}–${p * 12 + 12}`;
   },
+  muteIcon() { $('mute').querySelector('use').setAttribute('href', Sound.muted ? '#i-off' : '#i-on'); $('mute').setAttribute('aria-label', Sound.muted ? '소리 켜기' : '소리 끄기'); },
   menu() {
     this.enter(); S = { mode: 'menu', stage: S.stage ?? 0, grid: [], t: 0 }; FX.reset(); this.page(Math.floor(this.open() / 12)); this.mode(!!Store.get('mode', false));
     this.show('menu');
@@ -472,10 +484,11 @@ const UI = {
   pause() { if (S.mode !== 'play') return; S.mode = 'pause'; Input.clear(); $('pInfo').textContent = `${conf().name}, ${this.goal()}`; this.show('paused'); $('resume').focus(); },
   resume() { Sound.unlock(); S.mode = 'play'; this.show(); },
   over(win, stars) {
-    const end = S.stage < 0, c = conf(); $('oTitle').textContent = end ? '여기까지!' : win ? '스테이지 완료!' : '꼭대기에 닿았습니다';
+    const end = S.stage < 0, c = conf(); $('oTitle').textContent = end ? '여기까지!' : win ? '스테이지 완료!' : '아쉬워요!';
     const list = end ? ranks : sranks, total = Math.round((end ? 0 : run.base) + S.score); if (end) run = { base: 0, q: null };
-    $('oNote').textContent = win ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}  ${fmt(S.score)}점, 블록 ${S.pieces}개 사용.${stars < 3 ? ` ${c.par}개 안에 끝내면 별 3개입니다.` : ''}` : end ? `${fmt(S.score)}점, ${S.lines}줄, 레벨 ${S.level}` : `${fmt(S.score)}점. 다시 도전해 보세요.`;
-    $('next').textContent = win ? '다음 스테이지' : '다시 하기'; $('again').hidden = !win; this.won = win; if (!end && run.base) $('oNote').textContent += ` 이어서 모은 점수는 ${fmt(total)}점입니다.`;
+    $('oNote').textContent = win ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}  ${fmt(S.score)}점` : end ? `${fmt(S.score)}점, 레벨 ${S.level}` : `${fmt(S.score)}점`;
+    if (!end && run.base) $('oNote').textContent += `, 합계 ${fmt(total)}점`;
+    $('next').textContent = win ? '다음 스테이지' : '다시 하기'; $('again').hidden = !win; this.won = win;
     if (run.q && total > run.q.s) { run.q.s = total; run.q.g = S.stage + 1; saveRanks(); }                 // 이미 이름을 적었으면 점수만 올린다
     const ok = !run.q && total > 0 && list.filter(q => q.s >= total).length < 10;
     this.pending = ok ? { s: total, g: end ? 0 : S.stage + 1, list } : null; $('entry').hidden = !ok; $('nick').value = Store.get('nick', ''); this.table('ranks', list, 5, run.q);
@@ -492,12 +505,12 @@ const UI = {
     const p = this.pending; if (!p) return; const n = [...$('nick').value.trim()].slice(0, 6).join(''); if (keep && !n) { this.pending = null; return; }
     if (n) Store.set('nick', n); this.pending = null; const q = { n: n || '이름 없음', s: p.s, g: p.g }; p.list.push(q); if (p.g) run.q = q; saveRanks(); $('entry').hidden = true; this.table('ranks', p.list, 5, q);
   },
-  mute() { Sound.unlock(); Sound.mute(); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; },
+  mute() { Sound.unlock(); Sound.mute(); this.muteIcon(); },
 };
 const ready = () => performance.now() - (UI.opened || 0) > 350;       // 연타로 바로 넘어가는 것 방지
-$('endless').onclick = () => { Sound.unlock(); UI.fresh(-1); }; $('resume').onclick = () => UI.resume(); $('pause').onclick = () => UI.pause(); $('mute').onclick = e => { UI.mute(); e.currentTarget.blur(); }; $('tune').onclick = e => { Sound.unlock(); Sound.tune(1); e.currentTarget.blur(); };
+$('cup').onclick = () => UI.rank(); $('rankClose').onclick = () => UI.show('menu'); $('resume').onclick = () => UI.resume(); $('pause').onclick = () => UI.pause(); $('mute').onclick = e => { UI.mute(); e.currentTarget.blur(); }; $('tune').onclick = e => { Sound.unlock(); Sound.tune(1); e.currentTarget.blur(); };
 $('next').onclick = () => { if (!ready()) return; UI.enter(UI.won); if (UI.won) { run.base += S.score; G.start(S.stage + 1); } else UI.fresh(S.stage); };
-$('mStage').onclick = () => UI.mode(false); $('mFree').onclick = () => UI.mode(true); $('prev').onclick = () => UI.page(UI.p - 1); $('more').onclick = () => UI.page(UI.p + 1); $('cont').onclick = () => { Sound.unlock(); UI.fresh(UI.open()); };
+$('mStage').onclick = () => UI.mode(false); $('mFree').onclick = () => UI.mode(true); $('prev').onclick = () => UI.page(UI.p - 1); $('more').onclick = () => UI.page(UI.p + 1); $('cont').onclick = () => { Sound.unlock(); UI.fresh(UI.free ? -1 : UI.open()); };
 for (const b of document.querySelectorAll('[data-act]')) b.onclick = () => { if (S.mode === 'over' && !ready()) return; const over = S.mode === 'over'; UI.enter(over && UI.won && b.dataset.act !== 'menu'); b.dataset.act === 'menu' ? UI.menu() : over && !UI.won ? UI.fresh(S.stage) : G.start(S.stage); };
 $('entry').onsubmit = e => { e.preventDefault(); if (ready()) { UI.enter(); $('next').focus(); } };
 $('nick').addEventListener('keydown', e => { if (e.key.length === 1 && (e.repeat || performance.now() - UI.opened < 500)) e.preventDefault(); });
@@ -506,7 +519,7 @@ addEventListener('blur', () => UI.pause()); document.addEventListener('visibilit
 /* ============================================================ 8. LOOP */
 let last = performance.now();
 function frame(now) { requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .05); last = now; G.step(dt); if (S.mode !== 'pause') effects(dt); R.draw(now / 1000, dt); }
-function boot(d = {}) { View.resize(); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; document.fonts?.load(`40px "Black Han Sans"`, [...Array(60).keys()].map(i => stageAt(i).name).join('') + '0123456789,레벨콤보줄두세네한연속티스핀완전비우기별돌을모두지우세요오래버티무한드').catch(() => {}); if (d.run?.grid) { S = d.run; UI.pause(); } else UI.menu(); requestAnimationFrame(frame); }
+function boot(d = {}) { View.resize(); UI.muteIcon(); document.fonts?.load(`40px "Black Han Sans"`, [...Array(60).keys()].map(i => stageAt(i).name).join('') + '0123456789,레벨콤보줄두세네한연속티스핀완전비우기별돌을모두지우세요오래버티무한드').catch(() => {}); if (d.run?.grid) { S = d.run; UI.pause(); } else UI.menu(); requestAnimationFrame(frame); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ['play', 'pause'].includes(S.mode) ? { run: { ...S, mode: 'play' } } : {}); hot?.ready ? hot.ready(boot) : boot(hot?.data);
 /* 개발용: 주소 끝에 #debug */
 if (location.hash === '#debug') window.game = { get S() { return S; }, set S(v) { S = v; }, G, FX, UI, View, Input, Sound, stageAt, STAGES, SONGS, MATS, KICK, KICKI };
